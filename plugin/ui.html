@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { font: 13px/1.4 Inter, system-ui, sans-serif; margin: 16px; color: #0f1117; }
+  h1 { font-size: 14px; margin: 0 0 8px; }
+  p { margin: 0 0 12px; color: #5f6888; }
+  button { background: #1a56ff; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; font: inherit; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  #msg { margin-top: 12px; white-space: pre-wrap; }
+  .err { color: #b00000; }
+</style>
+</head>
+<body>
+  <h1>Code to Figma (POC)</h1>
+  <p>Pick the <code>*.figma-flow.json</code> exported by the extension. Its frames are placed side by side, in order, as one flow.</p>
+  <input id="file" type="file" multiple accept=".json,application/json" />
+  <div style="margin-top:12px"><button id="go" disabled>Import</button></div>
+  <div id="msg"></div>
+<script>
+  const file = document.getElementById("file"), go = document.getElementById("go"), msg = document.getElementById("msg");
+  let files = [];
+  file.onchange = async () => {
+    msg.textContent = ""; msg.className = ""; files = []; go.disabled = true;
+    const list = [...file.files].sort((a, b) => a.name.localeCompare(b.name));
+    if (!list.length) return;
+    try { for (const f of list) {
+        const d = JSON.parse(await f.text());
+        if (d.schema === "figma-flow-v0") d.frames.forEach((fr, i) => files.push({ name: f.name + "#" + (i + 1), data: fr }));
+        else if (d.schema === "scene-v0") throw new Error(f.name + " is a raw capture. Use the exported *.figma-flow.json from the extension (or run build-flow.js).");
+        else files.push({ name: f.name, data: d });
+      } go.disabled = false; msg.textContent = "Loaded " + files.length + " file(s)"; }
+    catch (e) { msg.className = "err"; msg.textContent = e.message && /raw capture/.test(e.message) ? e.message : "A file is not valid JSON."; }
+  };
+  let next = 0, total = 0;
+  const send = () => { msg.textContent = "Building " + (next + 1) + " of " + total + "..."; parent.postMessage({ pluginMessage: { type: "import", data: files[next].data, first: next === 0, flow: total > 1 } }, "*"); };
+  go.onclick = () => { go.disabled = true; next = 0; total = files.length; send(); };
+  onmessage = (e) => {
+    const m = e.data.pluginMessage;
+    if (m.type === "done") {
+      const r = m.result;
+      msg.textContent = `Done: ${r.nodes} layers, ${r.variables} colour variables, ${r.textStyles} text styles, ${r.optionCards} option cards.` +
+        (r.fontsMissing.length ? `\nFonts not in Figma (used Inter): ${r.fontsMissing.join(", ")}` : "") +
+        (r.svgFailed ? `\n${r.svgFailed} icons could not be imported.` : "");
+      if (++next < total) return send();
+      go.disabled = false;
+    } else if (m.type === "error") { msg.className = "err"; msg.textContent = m.message; go.disabled = false; }
+  };
+</script>
+</body>
+</html>

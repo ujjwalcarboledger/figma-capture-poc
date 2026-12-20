@@ -1,0 +1,1 @@
+const CONFIGS = {"generic":{"product":"generic","frameName":"Page","hashes":{},"inferredHashes":{},"nonStructuralComponents":[],"dropTags":[],"dropClassContains":[],"unclipStems":[],"colors":{"text":{},"fill":{},"stroke":{}},"textStyles":[],"notes":[]}};

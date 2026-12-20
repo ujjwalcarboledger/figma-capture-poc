@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Code to Figma Capture (POC)",
+  "version": "0.4.1",
+  "description": "Capture page states and click-through flows, export one file for the Code to Figma plugin.",
+  "permissions": ["scripting", "storage", "unlimitedStorage"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_idle" }]
+}

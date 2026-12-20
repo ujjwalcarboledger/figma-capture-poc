@@ -1,0 +1,9 @@
+{
+  "name": "Code to Figma (POC)",
+  "id": "carboledger-code-to-figma-poc",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page"
+}
